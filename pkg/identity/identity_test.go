@@ -11,7 +11,8 @@ import (
 	"testing"
 )
 
-const certificatePEM = `-----BEGIN CERTIFICATE-----
+func TestIdentity(t *testing.T) {
+	certificatePEM := `-----BEGIN CERTIFICATE-----
 MIIDujCCAqKgAwIBAgIIE31FZVaPXTUwDQYJKoZIhvcNAQEFBQAwSTELMAkGA1UE
 BhMCVVMxEzARBgNVBAoTCkdvb2dsZSBJbmMxJTAjBgNVBAMTHEdvb2dsZSBJbnRl
 cm5ldCBBdXRob3JpdHkgRzIwHhcNMTQwMTI5MTMyNzQzWhcNMTQwNTI5MDAwMDAw
@@ -34,56 +35,50 @@ RvOTa8hYiU6A475WuZKyEHcwnGYe57u2I2KbMgcKjPniocj4QzgYsVAVKW3IwaOh
 yE+vPxsiUkvQHdO2fojCkY8jg70jxM+gu59tPDNbw3Uh/2Ij310FgTHsnGQMyA==
 -----END CERTIFICATE-----`
 
-func TestNewIdentity(t *testing.T) {
-	mspID := "mspID"
-	identity, err := NewIdentity(mspID, []byte(certificatePEM))
-	if err != nil {
-		t.Errorf("Failed to create identity: %v", err)
-	}
+	t.Run("NewIdentity", func(t *testing.T) {
+		mspID := "mspID"
+		identity, err := NewIdentity(mspID, []byte(certificatePEM))
+		if err != nil {
+			t.Errorf("Failed to create identity: %v", err)
+		}
 
-	if identity.MspID != mspID {
-		t.Errorf("Expected %s, got %s", mspID, identity.MspID)
-	}
-}
+		if identity.MspID != mspID {
+			t.Errorf("Expected %s, got %s", mspID, identity.MspID)
+		}
+	})
 
-func TestCertificatePEMConversion(t *testing.T) {
-	certificate, err := CertificateFromPEM([]byte(certificatePEM))
-	if err != nil {
-		t.Errorf("Failed to create certificate: %v", err)
-	}
+	t.Run("Certificate to PEM conversion", func(t *testing.T) {
+		certificate, err := CertificateFromPEM([]byte(certificatePEM))
+		if err != nil {
+			t.Errorf("Failed to create certificate: %v", err)
+		}
 
-	certBytes, err := CertificateToPEM(certificate)
-	if err != nil {
-		t.Errorf("Failed to create PEM: %v", err)
-	}
+		certBytes, err := CertificateToPEM(certificate)
+		if err != nil {
+			t.Errorf("Failed to create PEM: %v", err)
+		}
 
-	resultPEM := strings.TrimSpace(string(certBytes))
-	if certificatePEM != resultPEM {
-		t.Errorf("Input and output PEM does not match. Expected:\n%s\nGot:\n%s", certificatePEM, resultPEM)
-	}
-}
+		resultPEM := strings.TrimSpace(string(certBytes))
+		if certificatePEM != resultPEM {
+			t.Errorf("Input and output PEM does not match. Expected:\n%s\nGot:\n%s", certificatePEM, resultPEM)
+		}
+	})
 
-func TestSerialize(t *testing.T) {
-	inputIdentity, err := NewIdentity("mspID", []byte(certificatePEM))
-	if err != nil {
-		t.Errorf("Failed to create identity: %v", err)
-	}
+	t.Run("NewIdentity from bad PEM fails", func(t *testing.T) {
+		pem := []byte("Non-PEM content")
 
-	identityMessage, err := Serialize(inputIdentity)
-	if err != nil {
-		t.Errorf("Failed to serialize identity: %v", err)
-	}
+		_, err := NewIdentity("mspID", pem)
+		if err == nil {
+			t.Errorf("Expected error, got nil")
+		}
+	})
 
-	outputIdentity, err := Deserialize(identityMessage)
-	if err != nil {
-		t.Errorf("Failed to deserialize identity: %v", err)
-	}
+	t.Run("CertificateFromPEM ", func(t *testing.T) {
+		pem := []byte("-----BEGIN CERTIFICATE-----\nBAD/DATA-----END CERTIFICATE-----")
 
-	if outputIdentity.MspID != inputIdentity.MspID {
-		t.Errorf("Expected MspID %s, got %s", inputIdentity.MspID, outputIdentity.MspID)
-	}
-
-	if !outputIdentity.Certificate.Equal(inputIdentity.Certificate) {
-		t.Errorf("Expected Certificate:\n%v\nGot:\n%v", inputIdentity.Certificate, outputIdentity.Certificate)
-	}
+		_, err := NewIdentity("mspID", pem)
+		if err == nil {
+			t.Errorf("Expected error, got nil")
+		}
+	})
 }
