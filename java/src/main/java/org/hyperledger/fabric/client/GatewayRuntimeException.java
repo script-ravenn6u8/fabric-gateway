@@ -6,34 +6,43 @@
 
 package org.hyperledger.fabric.client;
 
+import java.util.List;
+
+import io.grpc.StatusRuntimeException;
+import org.hyperledger.fabric.protos.gateway.ErrorDetail;
+
 /**
- * Runtime exception for gateway classes. Typically indicates misconfiguration or misuse of the API.
+ * Thrown if an error is encountered while invoking gRPC services on a gateway peer. Since the gateway delegates much
+ * of the processing to other nodes (endorsing peers and orderers), then the error could have originated from one or
+ * more of those nodes. In that case, the details will contain errors information from those nodes.
  */
 public class GatewayRuntimeException extends RuntimeException {
-    private static final long serialVersionUID = -1051523683665686266L;
+    private static final long serialVersionUID = 1L;
+
+    private final GrpcStatus grpcStatus;
 
     /**
-     * Constructs a new exception with the specified detail message. The cause is not initialized.
-     * @param message the detail message.
-     */
-    public GatewayRuntimeException(final String message) {
-        super(message);
-    }
-
-    /**
-     * Constructs a new exception with the specified cause. The detail message is not initialized.
+     * Constructs a new exception with the specified cause.
      * @param cause the cause.
      */
-    public GatewayRuntimeException(final Throwable cause) {
+    public GatewayRuntimeException(final StatusRuntimeException cause) {
         super(cause);
+        grpcStatus = new GrpcStatus(cause.getStatus(), cause.getTrailers());
     }
 
     /**
-     * Constructs a new exception with the specified detail message and cause. The payload is not initialized.
-     * @param message the detail message.
-     * @param cause the cause.
+     * Returns the status code as a gRPC Status object.
+     * @return gRPC call status.
      */
-    public GatewayRuntimeException(final String message, final Throwable cause) {
-        super(message, cause);
+    public io.grpc.Status getStatus() {
+        return grpcStatus.getStatus();
+    }
+
+    /**
+     * Get the gRPC error details returned by a gRPC invocation failure.
+     * @return error details.
+     */
+    public List<ErrorDetail> getDetails() {
+        return grpcStatus.getDetails();
     }
 }
