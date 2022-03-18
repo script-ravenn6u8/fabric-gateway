@@ -37,7 +37,7 @@ func NewChaincodeEventListener(parentCtx context.Context, network *client.Networ
 	return listener, nil
 }
 
-func (listener *ChaincodeEventListener) ChaincodeEvent() (*client.ChaincodeEvent, error) {
+func (listener *ChaincodeEventListener) Event() (*client.ChaincodeEvent, error) {
 	select {
 	case event, ok := <-listener.events:
 		if !ok {
